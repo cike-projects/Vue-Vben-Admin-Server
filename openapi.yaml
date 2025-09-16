@@ -1,0 +1,844 @@
+openapi: 3.0.3
+info:
+  title: Vue Vben Admin API
+  description: API documentation for Vue Vben Admin backend services
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@example.com
+
+servers:
+  - url: http://localhost:8080
+    description: Development server
+  - url: https://api.example.com
+    description: Production server
+
+security:
+  - BearerAuth: []
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ApiResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          description: Response code (0 for success, -1 for error)
+        message:
+          type: string
+          description: Response message
+        data:
+          description: Response data
+        error:
+          description: Error information
+      required:
+        - code
+        - message
+
+    PageResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                items:
+                  type: array
+                  items: {}
+                total:
+                  type: integer
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        realName:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+        homePath:
+          type: string
+      required:
+        - id
+        - username
+        - realName
+        - roles
+
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+      required:
+        - username
+        - password
+
+    LoginResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              allOf:
+                - $ref: '#/components/schemas/User'
+                - type: object
+                  properties:
+                    accessToken:
+                      type: string
+
+    Menu:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        path:
+          type: string
+        component:
+          type: string
+        type:
+          type: string
+          enum: [menu, catalog, button, embedded, link]
+        status:
+          type: integer
+          enum: [0, 1]
+        icon:
+          type: string
+        authCode:
+          type: string
+        pid:
+          type: integer
+        meta:
+          type: object
+          properties:
+            title:
+              type: string
+            icon:
+              type: string
+            order:
+              type: number
+            affixTab:
+              type: boolean
+            keepAlive:
+              type: boolean
+            badge:
+              type: string
+            badgeType:
+              type: string
+            badgeVariants:
+              type: string
+            link:
+              type: string
+            iframeSrc:
+              type: string
+            menuVisibleWithForbidden:
+              type: boolean
+            authority:
+              type: array
+              items:
+                type: string
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/Menu'
+
+    Department:
+      type: object
+      properties:
+        id:
+          type: string
+        pid:
+          oneOf:
+            - type: string
+            - type: integer
+        name:
+          type: string
+        status:
+          type: integer
+          enum: [0, 1]
+        createTime:
+          type: string
+          format: date-time
+        remark:
+          type: string
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/Department'
+
+    Role:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        status:
+          type: integer
+          enum: [0, 1]
+        createTime:
+          type: string
+          format: date-time
+        permissions:
+          type: array
+          items:
+            type: integer
+        remark:
+          type: string
+
+    TableItem:
+      type: object
+      properties:
+        id:
+          type: string
+        imageUrl:
+          type: string
+        imageUrl2:
+          type: string
+        open:
+          type: boolean
+        status:
+          type: string
+          enum: [success, error, warning]
+        productName:
+          type: string
+        price:
+          type: string
+        currency:
+          type: string
+        quantity:
+          type: integer
+        available:
+          type: boolean
+        category:
+          type: string
+        releaseDate:
+          type: string
+          format: date-time
+        rating:
+          type: number
+          format: float
+        description:
+          type: string
+        weight:
+          type: number
+          format: float
+        color:
+          type: string
+        inProduction:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+
+    UploadResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                url:
+                  type: string
+
+paths:
+  /api/auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: User login
+      description: Authenticate user with username and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '403':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/auth/logout:
+    post:
+      tags:
+        - Authentication
+      summary: User logout
+      description: Logout current user
+      responses:
+        '200':
+          description: Logout successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/auth/refresh:
+    post:
+      tags:
+        - Authentication
+      summary: Refresh access token
+      description: Refresh the access token using refresh token from cookie
+      responses:
+        '200':
+          description: Token refreshed successfully
+          content:
+            application/json:
+              schema:
+                type: string
+                description: New access token
+        '403':
+          description: Invalid refresh token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/auth/codes:
+    get:
+      tags:
+        - Authentication
+      summary: Get user permission codes
+      description: Get permission codes for the authenticated user
+      responses:
+        '200':
+          description: Permission codes retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/user/info:
+    get:
+      tags:
+        - User
+      summary: Get user information
+      description: Get current user information
+      responses:
+        '200':
+          description: User information retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/User'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/menu/all:
+    get:
+      tags:
+        - Menu
+      summary: Get all menus
+      description: Get all menus for the authenticated user
+      responses:
+        '200':
+          description: Menus retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Menu'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/system/menu/list:
+    get:
+      tags:
+        - System Management
+      summary: Get menu list
+      description: Get system menu list for management
+      responses:
+        '200':
+          description: Menu list retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Menu'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/system/menu/name-exists:
+    get:
+      tags:
+        - System Management
+      summary: Check if menu name exists
+      description: Check if a menu name already exists
+      parameters:
+        - name: name
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Check result
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: boolean
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/system/menu/path-exists:
+    get:
+      tags:
+        - System Management
+      summary: Check if menu path exists
+      description: Check if a menu path already exists
+      parameters:
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Check result
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: boolean
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/system/dept/list:
+    get:
+      tags:
+        - System Management
+      summary: Get department list
+      description: Get department list with tree structure
+      responses:
+        '200':
+          description: Department list retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Department'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/system/dept:
+    post:
+      tags:
+        - System Management
+      summary: Create department
+      description: Create a new department
+      responses:
+        '200':
+          description: Department created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/system/dept/{id}:
+    put:
+      tags:
+        - System Management
+      summary: Update department
+      description: Update an existing department
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Department updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+    delete:
+      tags:
+        - System Management
+      summary: Delete department
+      description: Delete an existing department
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Department deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/system/role/list:
+    get:
+      tags:
+        - System Management
+      summary: Get role list
+      description: Get paginated role list with filtering
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: name
+          in: query
+          schema:
+            type: string
+        - name: id
+          in: query
+          schema:
+            type: string
+        - name: remark
+          in: query
+          schema:
+            type: string
+        - name: startTime
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: endTime
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: status
+          in: query
+          schema:
+            type: integer
+            enum: [0, 1]
+      responses:
+        '200':
+          description: Role list retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PageResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/Role'
+                          total:
+                            type: integer
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/table/list:
+    get:
+      tags:
+        - Table
+      summary: Get table data
+      description: Get paginated table data with sorting
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 10
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+      responses:
+        '200':
+          description: Table data retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PageResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/TableItem'
+                          total:
+                            type: integer
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/upload:
+    post:
+      tags:
+        - File
+      summary: Upload file
+      description: Upload file and get file URL
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: File uploaded successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/demo/bigint:
+    get:
+      tags:
+        - Demo
+      summary: Get big integer demo data
+      description: Demonstrate handling of big integers in JSON
+      responses:
+        '200':
+          description: Demo data retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Big integer as string
+                        name:
+                          type: string
+                        age:
+                          type: integer
+                        email:
+                          type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/status:
+    get:
+      tags:
+        - Test
+      summary: Test status endpoint
+      description: Test endpoint that returns specified HTTP status code
+      security: []
+      parameters:
+        - name: status
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Status response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/test:
+    get:
+      tags:
+        - Test
+      summary: Test GET endpoint
+      description: Simple test GET endpoint
+      security: []
+      responses:
+        '200':
+          description: Test response
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "Test get handler"
+    post:
+      tags:
+        - Test
+      summary: Test POST endpoint
+      description: Simple test POST endpoint
+      security: []
+      responses:
+        '200':
+          description: Test response
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "Test post handler"

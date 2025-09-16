@@ -1,0 +1,10 @@
+# Default ignored files
+/shelf/
+/workspace.xml
+
+.idea
+!.idea/encodings.xml
+target/
+*.iml
+.xcodemap
+.DS_Store
